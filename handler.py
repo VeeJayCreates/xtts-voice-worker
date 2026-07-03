@@ -1,22 +1,5 @@
 """
 RunPod serverless handler for XTTS-v2 voice cloning.
-
-Input (job["input"]):
-  {
-    "text": "script to speak",
-    "language": "hi" | "en",        # default "hi" for Hinglish-as-Hindi
-    "speaker_wav_url": "https://.../your_voice_sample.wav",  # your cloned voice ref
-    "output_r2_key": "voiceovers/video_123.wav"   # optional; where to upload result
-  }
-
-Output:
-  { "audio_base64": "...", "r2_url": "https://..." (if uploaded) }
-
-Notes:
-- Model is loaded once at cold start (module level) and reused across warm invocations.
-- Bake the model into the image OR mount a network volume at /models to avoid
-  re-downloading the ~1.8GB model on every cold start (mirror your idm-vton-models setup).
-- speaker_wav: 6-30s of clean mono speech of your voice, 22050Hz+ recommended.
 """
 
 import os
@@ -48,7 +31,16 @@ def get_model():
 def _download(url: str, suffix: str) -> str:
     fd, path = tempfile.mkstemp(suffix=suffix)
     os.close(fd)
-    urllib.request.urlretrieve(url, path)
+    # Cloudflare r2.dev public URLs 403 bare urllib requests (bot protection).
+    # Send a browser-like User-Agent so the fetch is allowed.
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                               "AppleWebKit/537.36 (KHTML, like Gecko) "
+                               "Chrome/120.0 Safari/537.36"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp, open(path, "wb") as out:
+        out.write(resp.read())
     return path
 
 
