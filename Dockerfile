@@ -16,9 +16,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN ln -sf /usr/bin/python3 /usr/bin/python
 
 # Torch (CUDA 12.1 wheels) first, then TTS + runtime deps.
-RUN pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+# Pin to a known-good XTTS-v2 stack. coqui-tts 0.27.x + transformers 5.x break on
+# isin_mps_friendly import; this pairing is stable for XTTS-v2 model loading.
+RUN pip install --no-cache-dir torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu121
 RUN pip install --no-cache-dir \
-    "coqui-tts" \
+    "transformers>=4.40,<4.50" \
+    "coqui-tts>=0.24,<0.25" \
     runpod \
     boto3
 
