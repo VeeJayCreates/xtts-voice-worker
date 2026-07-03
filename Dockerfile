@@ -16,11 +16,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN ln -sf /usr/bin/python3 /usr/bin/python
 
 # Torch (CUDA 12.1 wheels) first, then TTS + runtime deps.
-# Pin to a known-good XTTS-v2 stack. coqui-tts 0.27.x + transformers 5.x break on
-# isin_mps_friendly import; this pairing is stable for XTTS-v2 model loading.
+# Known-good XTTS-v2 stack. Newer transformers (4.48+/5.x) removed LogitsWarper and
+# isin_mps_friendly that coqui-tts 0.24 imports, so transformers is pinned to 4.42.x.
+# numpy pinned <2 because numba/librosa in this stack aren't numpy-2 compatible.
 RUN pip install --no-cache-dir torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu121
 RUN pip install --no-cache-dir \
-    "transformers>=4.40,<4.50" \
+    "numpy<2" \
+    "transformers==4.42.4" \
+    "tokenizers<0.20" \
     "coqui-tts>=0.24,<0.25" \
     runpod \
     boto3
